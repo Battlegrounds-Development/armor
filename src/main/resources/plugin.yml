@@ -1,5 +1,5 @@
-name: ${project.name}
-version: ${project.version}
+name: BGSArmor
+version: '${version}'
 
 main: me.remag501.armor.ArmorPlugin
 api-version: 1.21
