@@ -1,7 +1,7 @@
 # BGSArmor
 
 [![CI](https://github.com/Battlegrounds-Development/armor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Battlegrounds-Development/armor/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/Battlegrounds-Development/armor?sort=semver&display_name=tag)](https://github.com/Battlegrounds-Development/armor/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Battlegrounds-Development/armor?display_name=tag)](https://github.com/Battlegrounds-Development/armor/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Battlegrounds-Development/armor/total)](https://github.com/Battlegrounds-Development/armor/releases)
 ![Paper](https://img.shields.io/badge/Paper-1.21.8-blue)
 ![Java](https://img.shields.io/badge/Java-21-orange)
