@@ -23,8 +23,10 @@ public class DisconnectReconnectListener {
         // 2. Handle Quit - Unequip to clean up passives/attributes
         eventService.subscribe(PlayerQuitEvent.class)
                 .handler(e -> {
-                    // We check if the manager actually has them tracked to avoid unnecessary logic
-                    if (armorService.isFullArmorSet(e.getPlayer()) != null) {
+                    // Check the tracked state, not the worn armor: while a Necromancer controls a mob
+                    // their armor slots hold the mob's gear, and removePassive must still run to give
+                    // their own inventory back before the player data is saved.
+                    if (armorManager.isTracked(e.getPlayer())) {
                         armorManager.unequipArmor(e.getPlayer());
                     }
                 });

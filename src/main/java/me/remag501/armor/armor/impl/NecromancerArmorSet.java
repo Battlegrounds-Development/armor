@@ -251,6 +251,10 @@ public class NecromancerArmorSet extends ArmorSet implements Listener {
 
     @Override
     public void removePassive(Player player) {
+        // Give the player their own inventory, effects and health back before anything else
+        if (controlledMobs.containsKey(player.getUniqueId())) {
+            stopControlling(player);
+        }
         combatStatsService.removeAllMods(player.getUniqueId(), type.getId());
         List<ActiveMob> mobs = summonedMobs.get(player.getUniqueId());
         while (!mobs.isEmpty()) {
