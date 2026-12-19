@@ -11,6 +11,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
 
 public class ArmorManager {
 
@@ -42,9 +44,8 @@ public class ArmorManager {
         });
 
         // 2. World Check
-        String worldName = player.getWorld().getName().toLowerCase();
-        if (BANNED_WORLDS.contains(worldName) || worldName.startsWith(BUNKER_PREFIX)) {
-            // Note: We update helmet type for cosmetic reasons but don't activate passive
+        if (arePassivesDisabledIn(player.getWorld().getName())) {
+            // Keep the helmet type so the cosmetic helmet is restored on unequip, but don't activate the passive
             stateService.setState(player.getUniqueId(), null, type);
             return false;
         }
@@ -57,6 +58,41 @@ public class ArmorManager {
             return true;
         }
         return false;
+    }
+
+    /**
+     * True if armor passives are disabled in the named world (the cosmetic helmet is still applied).
+     */
+    public static boolean arePassivesDisabledIn(String worldName) {
+        String name = worldName.toLowerCase(Locale.ROOT);
+        return BANNED_WORLDS.contains(name) || name.startsWith(BUNKER_PREFIX);
+    }
+
+    /**
+     * True if the plugin is tracking any armor state (active passive or cosmetic helmet) for the player.
+     */
+    public boolean isTracked(Player player) {
+        UUID uuid = player.getUniqueId();
+        return stateService.getActiveSet(uuid) != null || stateService.getActiveType(uuid) != null;
+    }
+
+    /**
+     * Re-evaluates the player's armor after a world change: removes the old world's passive and
+     * applies the set again if they still wear one. Does nothing if the same passive stays active,
+     * so ability cooldowns and per-player state (e.g. NPCs) aren't reset or duplicated.
+     */
+    public void refreshArmor(Player player, ArmorSetType wearing) {
+        ArmorSet active = stateService.getActiveSet(player.getUniqueId());
+        if (wearing != null && active != null && active.getType() == wearing
+                && !arePassivesDisabledIn(player.getWorld().getName())) {
+            return;
+        }
+        if (isTracked(player)) {
+            unequipArmor(player);
+        }
+        if (wearing != null) {
+            equipArmor(player, wearing);
+        }
     }
 
     public void unequipArmor(Player player) {
