@@ -9,10 +9,12 @@ import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.Yaml;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -23,7 +25,7 @@ public class MythicMobsListener implements Listener {
     private final Plugin plugin;
     private final Yaml yaml;
 
-    private static boolean isCurrentlyGenerating = false;
+    private final AtomicBoolean isCurrentlyGenerating = new AtomicBoolean(false);
 
     private static final String RESURRECTED_PREFIX = "Resurrected_";
 
@@ -60,13 +62,17 @@ public class MythicMobsListener implements Listener {
 
     @EventHandler
     public void onMythicMobsReload(MythicReloadedEvent event) {
-        if (isCurrentlyGenerating) {
+        if (!isCurrentlyGenerating.compareAndSet(false, true)) {
             return;
         }
 
         plugin.getLogger().info("MythicMobs has reloaded. Checking for mobs to generate friendly versions...");
-        isCurrentlyGenerating = true;
+        // Reading and writing every mob/skill YAML is file I/O: keep it off the main thread.
+        // generateFriendlyMobs only touches files and the logger, no Bukkit world state.
+        plugin.getServer().getScheduler().runTaskAsynchronously(plugin, this::generateFriendlyMobs);
+    }
 
+    private void generateFriendlyMobs() {
         try {
             Path mythicMobsFolder = Paths.get(plugin.getDataFolder().getParentFile().getAbsolutePath(), "MythicMobs");
             Path originalMobsDir = mythicMobsFolder.resolve("Mobs");
@@ -110,7 +116,7 @@ public class MythicMobsListener implements Listener {
             plugin.getLogger().severe("Error during MythicMobs YAML generation: " + e.getMessage());
             e.printStackTrace();
         } finally {
-            isCurrentlyGenerating = false;
+            isCurrentlyGenerating.set(false);
         }
     }
 
@@ -227,7 +233,7 @@ public class MythicMobsListener implements Listener {
         newMobData.put(newMobKey, clonedMobConfig);
 
         Path newMobPath = generatedMobsDir.resolve(newMobKey + ".yml");
-        try (FileWriter writer = new FileWriter(newMobPath.toFile())) {
+        try (Writer writer = Files.newBufferedWriter(newMobPath, StandardCharsets.UTF_8)) {
             yaml.dump(newMobData, writer);
             plugin.getLogger().info("Generated friendly mob YAML for: " + originalMobName + " to: " + newMobPath.toAbsolutePath());
         }
@@ -284,7 +290,7 @@ public class MythicMobsListener implements Listener {
                         Map<String, Object> newSkillData = new LinkedHashMap<>();
                         newSkillData.put(newReferencedSkillName, internalSkillConfig);
                         Path newSkillPath = generatedSkillsDir.resolve(newReferencedSkillName + ".yml");
-                        try (FileWriter writer = new FileWriter(newSkillPath.toFile())) {
+                        try (Writer writer = Files.newBufferedWriter(newSkillPath, StandardCharsets.UTF_8)) {
                             yaml.dump(newSkillData, writer);
                             plugin.getLogger().info("Generated friendly skill YAML for: " + referencedSkillName + " to: " + newSkillPath.toAbsolutePath());
                         }
