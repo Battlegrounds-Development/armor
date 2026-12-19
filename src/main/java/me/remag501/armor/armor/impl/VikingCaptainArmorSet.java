@@ -8,6 +8,7 @@ import me.remag501.core.api.task.TaskService;
 import me.remag501.core.api.util.BGSColor;
 import me.remag501.armor.armor.ArmorSet;
 import me.remag501.armor.armor.ArmorSetType;
+import me.remag501.armor.util.InventoryUtil;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.enchantments.Enchantment;
@@ -110,7 +111,7 @@ public class VikingCaptainArmorSet extends ArmorSet implements Listener {
         if (player.getInventory().getItemInMainHand().getType() == Material.AIR) {
             player.getInventory().setItemInMainHand(axe);
         } else {
-            player.getInventory().addItem(axe);
+            InventoryUtil.giveOrDrop(player, axe);
         }
         player.sendMessage(BGSColor.POSITIVE + "Your axe has returned.");
     }

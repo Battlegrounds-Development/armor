@@ -8,6 +8,7 @@ import me.remag501.armor.service.ArmorService;
 import me.remag501.armor.service.CosmeticService;
 import me.remag501.armor.lib.armorequipevent.ArmorEquipEvent;
 import me.remag501.armor.lib.armorequipevent.ArmorType;
+import me.remag501.armor.util.InventoryUtil;
 import org.bukkit.*;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
@@ -173,7 +174,7 @@ public class DurabilityListener {
         if (storage != null) {
             ArmorEquipEvent armorEquipEvent = new ArmorEquipEvent(player, ArmorEquipEvent.EquipMethod.BROKE, armorType, storage, null);
             Bukkit.getServer().getPluginManager().callEvent(armorEquipEvent);
-            inventory.addItem(storage);
+            InventoryUtil.giveOrDrop(player, storage);
         }
 
 

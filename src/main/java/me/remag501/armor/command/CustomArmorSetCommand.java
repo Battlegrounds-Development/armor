@@ -5,6 +5,7 @@ import me.remag501.core.api.util.BGSColor;
 import me.remag501.armor.armor.ArmorSetType;
 import me.remag501.armor.service.RepairKitService;
 import me.remag501.armor.util.ArmorUtil;
+import me.remag501.armor.util.InventoryUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.Command;
@@ -18,6 +19,7 @@ import org.bukkit.inventory.ItemStack;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 public class CustomArmorSetCommand implements CommandExecutor {
 
@@ -51,16 +53,26 @@ public class CustomArmorSetCommand implements CommandExecutor {
                 .filter(arg -> !arg.equalsIgnoreCase("-e") && !isEnchantData(arg, extraEnchants))
                 .toArray(String[]::new);
 
+        if (cleanArgs.length == 0) {
+            sender.sendMessage("§b§lARMOR §8» §cUsage: /customarmorsets <give|givepiece|getrepairkit> ...");
+            return true;
+        }
+
         if (cleanArgs[0].equalsIgnoreCase("give")) {
             if (cleanArgs.length == 2 && sender instanceof Player player) {
-                giveArmorSet(player, cleanArgs[1], extraEnchants);
+                if (!giveArmorSet(player, cleanArgs[1], extraEnchants)) {
+                    sender.sendMessage("§b§lARMOR §8» §cUnknown armor set '" + cleanArgs[1] + "'.");
+                }
             } else if (cleanArgs.length == 3) {
                 Player target = Bukkit.getPlayerExact(cleanArgs[1]);
                 if (target == null) {
                     sender.sendMessage("§b§lARMOR §8» §cPlayer not found.");
                     return true;
                 }
-                giveArmorSet(target, cleanArgs[2], extraEnchants);
+                if (!giveArmorSet(target, cleanArgs[2], extraEnchants)) {
+                    sender.sendMessage("§b§lARMOR §8» §cUnknown armor set '" + cleanArgs[2] + "'.");
+                    return true;
+                }
                 sender.sendMessage("§b§lARMOR §8» §aGave " + cleanArgs[2] + " armor set to " + target.getName() + "!");
             } else {
                 sender.sendMessage("§b§lARMOR §8» §cUsage: /customarmorsets give <player> <set> [-e ...]");
@@ -96,13 +108,16 @@ public class CustomArmorSetCommand implements CommandExecutor {
                 return true;
             }
 
-            giveArmorPiece(target, setId, slot, extraEnchants);
+            if (!giveArmorPiece(target, setId, slot, extraEnchants)) {
+                sender.sendMessage("§b§lARMOR §8» §cUnknown armor set '" + setId + "'.");
+                return true;
+            }
             sender.sendMessage("§b§lARMOR §8» §aGave " + pieceType + " of " + setId + " to " + target.getName() + ".");
         }
 
         else if (args.length == 1 && args[0].equalsIgnoreCase("getrepairkit") && sender instanceof Player player) {
             ItemStack repairKit = repairKitService.createRepairKit(1, 0);
-            player.getInventory().addItem(repairKit);
+            InventoryUtil.giveOrDrop(player, repairKit);
             player.sendMessage(BGSColor.PREFIX_ARMOR + "You received an Armor Repair Kit!");
             return true;
         }
@@ -114,7 +129,7 @@ public class CustomArmorSetCommand implements CommandExecutor {
                 return true;
             }
 
-            target.getInventory().addItem(repairKitService.createRepairKit(1, 0));
+            InventoryUtil.giveOrDrop(target, repairKitService.createRepairKit(1, 0));
             sender.sendMessage("§b§lARMOR §8» §aRepair kit given to " + target.getName() + "!");
             target.sendMessage("§b§lARMOR §8» §7You received an Armor Repair Kit!");
             return true;
@@ -132,7 +147,7 @@ public class CustomArmorSetCommand implements CommandExecutor {
                 }
 
                 ItemStack repairKit = repairKitService.createRepairKit(amount, tier);
-                player.getInventory().addItem(repairKit);
+                InventoryUtil.giveOrDrop(player, repairKit);
                 player.sendMessage(BGSColor.PREFIX_ARMOR + "You received " + amount + " Armor Repair Kit" + (amount > 1 ? "s" : "") + " (Tier " + tier + ")!");
             } catch (NumberFormatException e) {
                 sender.sendMessage("§b§lARMOR §8» §cUsage: /customarmorsets getrepairkit <amount> <tier> [player]");
@@ -158,7 +173,7 @@ public class CustomArmorSetCommand implements CommandExecutor {
                 }
 
                 ItemStack repairKit = repairKitService.createRepairKit(amount, tier);
-                target.getInventory().addItem(repairKit);
+                InventoryUtil.giveOrDrop(target, repairKit);
                 sender.sendMessage("§b§lARMOR §8» §aGave " + amount + " Armor Repair Kit" + (amount > 1 ? "s" : "") + " (Tier " + tier + ") to " + target.getName() + "!");
                 target.sendMessage(BGSColor.PREFIX_ARMOR + "You received " + amount + " Armor Repair Kit" + (amount > 1 ? "s" : "") + " (Tier " + tier + ")!");
             } catch (NumberFormatException e) {
@@ -174,17 +189,24 @@ public class CustomArmorSetCommand implements CommandExecutor {
         return true;
     }
 
-    private void giveArmorSet(Player player, String setId, Map<Enchantment, Integer> enchants) {
-        ArmorSetType.fromId(setId).ifPresent(type -> {
-            ItemStack[] armor = ArmorUtil.createLeatherArmorSet(namespaceService, type.getDisplayName(), type.getLore(), type.getLeatherColor(), type.getRarity(), type.getCustomModelData(), type.getId(), type.getArmorPoints(), type.getDurability(), type.getArmorToughness());
-            for (ItemStack item : armor) {
-                if (item != null) {
-                    enchants.forEach(item::addUnsafeEnchantment);
-                    player.getInventory().addItem(item);
-                }
+    /**
+     * @return false if {@code setId} is not a known armor set
+     */
+    private boolean giveArmorSet(Player player, String setId, Map<Enchantment, Integer> enchants) {
+        Optional<ArmorSetType> found = ArmorSetType.fromId(setId);
+        if (found.isEmpty()) {
+            return false;
+        }
+        ArmorSetType type = found.get();
+        ItemStack[] armor = ArmorUtil.createLeatherArmorSet(namespaceService, type.getDisplayName(), type.getLore(), type.getLeatherColor(), type.getRarity(), type.getCustomModelData(), type.getId(), type.getArmorPoints(), type.getDurability(), type.getArmorToughness());
+        for (ItemStack item : armor) {
+            if (item != null) {
+                enchants.forEach(item::addUnsafeEnchantment);
+                InventoryUtil.giveOrDrop(player, item);
             }
-            player.sendMessage(BGSColor.PREFIX_ARMOR + "You received the " + type.getDisplayName() + " Armor Set!");
-        });
+        }
+        player.sendMessage(BGSColor.PREFIX_ARMOR + "You received the " + type.getDisplayName() + " Armor Set!");
+        return true;
     }
 
     /**
@@ -233,26 +255,30 @@ public class CustomArmorSetCommand implements CommandExecutor {
         return false;
     }
 
-    private void giveArmorPiece(Player player, String setId, EquipmentSlot slot, Map<Enchantment, Integer> enchants) {
-        ArmorSetType.fromId(setId).ifPresentOrElse(type -> {
-            ItemStack[] armor = ArmorUtil.createLeatherArmorSet(namespaceService, type.getDisplayName(), type.getLore(), type.getLeatherColor(), type.getRarity(), type.getCustomModelData(), type.getId(), type.getArmorPoints(), type.getDurability(), type.getArmorToughness());
+    /**
+     * @return false if {@code setId} is not a known armor set
+     */
+    private boolean giveArmorPiece(Player player, String setId, EquipmentSlot slot, Map<Enchantment, Integer> enchants) {
+        Optional<ArmorSetType> found = ArmorSetType.fromId(setId);
+        if (found.isEmpty()) {
+            return false;
+        }
+        ArmorSetType type = found.get();
+        ItemStack[] armor = ArmorUtil.createLeatherArmorSet(namespaceService, type.getDisplayName(), type.getLore(), type.getLeatherColor(), type.getRarity(), type.getCustomModelData(), type.getId(), type.getArmorPoints(), type.getDurability(), type.getArmorToughness());
+        ItemStack pieceToGive = switch (slot) {
+            case HEAD -> armor[0];
+            case CHEST -> armor[1];
+            case LEGS -> armor[2];
+            case FEET -> armor[3];
+            default -> null;
+        };
 
-            ItemStack pieceToGive = switch (slot) {
-                case HEAD -> armor[0];
-                case CHEST -> armor[1];
-                case LEGS -> armor[2];
-                case FEET -> armor[3];
-                default -> null;
-            };
-
-            if (pieceToGive != null) {
-                enchants.forEach(pieceToGive::addUnsafeEnchantment);
-                player.getInventory().addItem(pieceToGive);
-                player.sendMessage(BGSColor.PREFIX_ARMOR + "You received the " + slot.name() + " of " + type.getDisplayName() + "!");
-            }
-        }, () -> {
-            player.sendMessage("§b§lARMOR §8» §cUnknown armor set.");
-        });
+        if (pieceToGive != null) {
+            enchants.forEach(pieceToGive::addUnsafeEnchantment);
+            InventoryUtil.giveOrDrop(player, pieceToGive);
+            player.sendMessage(BGSColor.PREFIX_ARMOR + "You received the " + slot.name() + " of " + type.getDisplayName() + "!");
+        }
+        return true;
     }
 
 }
