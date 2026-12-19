@@ -7,10 +7,18 @@ api-version: 1.21
 commands:
   customarmorsets:
     description: Custom armor sets command.
-    usage: /<command> give <set>
+    usage: /<command> <give|givepiece|getrepairkit> ...
+    permission: customarmorsets.give
+    permission-message: You do not have permission to use this command.
+
+permissions:
+  customarmorsets.give:
+    description: Allows /customarmorsets and /bgs armor (give armor sets, pieces and repair kits).
+    default: op
 
 depend:
   - BGSCore
   - MythicMobs
   - LibsDisguises
   - Citizens
+  - packetevents
