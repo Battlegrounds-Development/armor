@@ -40,9 +40,9 @@ Custom armor sets for the Battlegrounds server: 14 sets (Archer, Bandit, Devoid,
 
 | Command | Permission | Description |
 |---|---|---|
-| `/customarmorsets give [player] <set> [-e <enchant> <level> ...]` | none (use your permissions plugin to restrict) | Give a full armor set, optionally with extra enchantments |
-| `/customarmorsets givepiece <helmet\|chestplate\|leggings\|boots> <player> <set> [-e ...]` | none | Give a single armor piece |
-| `/customarmorsets getrepairkit <amount> <tier> [player]` | none | Give repair kits |
+| `/customarmorsets give [player] <set> [-e <enchant> <level> ...]` | `customarmorsets.give` (default: op) | Give a full armor set, optionally with extra enchantments |
+| `/customarmorsets givepiece <helmet\|chestplate\|leggings\|boots> <player> <set> [-e ...]` | `customarmorsets.give` | Give a single armor piece |
+| `/customarmorsets getrepairkit <amount> <tier> [player]` | `customarmorsets.give` | Give repair kits |
 
 ## Building from source
 

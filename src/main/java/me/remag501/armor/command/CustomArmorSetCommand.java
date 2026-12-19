@@ -32,6 +32,12 @@ public class CustomArmorSetCommand implements CommandExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
 
+        // Also checked here because /bgs armor routes to this executor without the plugin.yml check.
+        if (!sender.hasPermission("customarmorsets.give")) {
+            sender.sendMessage("§b§lARMOR §8» §cYou do not have permission to use this command.");
+            return true;
+        }
+
         if (args.length < 1) {
             sender.sendMessage("§b§lARMOR §8» §cUsage: /customarmorsets <give|givepiece|getrepairkit> ...");
             return true;
