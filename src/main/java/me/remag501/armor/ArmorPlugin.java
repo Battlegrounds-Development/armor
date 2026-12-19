@@ -21,7 +21,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.UUID;
 
-public final class ArmorPlugin extends JavaPlugin {
+public class ArmorPlugin extends JavaPlugin {
 
     private static volatile boolean isServerShuttingDown = false;
 
