@@ -50,8 +50,4 @@ public class ArmorStateService {
         ArmorSet set = equippedArmor.get(uuid);
         return set != null && set.getType() == type;
     }
-
-    public Map<UUID, ArmorSet> getEquippedArmorMap() {
-        return equippedArmor;
-    }
 }
