@@ -4,6 +4,7 @@ import me.remag501.core.api.task.TaskService;
 import me.remag501.armor.armor.ArmorRegistry;
 import me.remag501.armor.armor.ArmorSet;
 import me.remag501.armor.armor.ArmorSetType;
+import me.remag501.armor.service.AbilityCooldownKeeper;
 import me.remag501.armor.service.ArmorStateService;
 import me.remag501.armor.service.CosmeticService;
 import org.bukkit.Color;
@@ -20,6 +21,7 @@ public class ArmorManager {
     private final ArmorRegistry registry;
     private final ArmorStateService stateService;
     private final CosmeticService cosmeticService;
+    private final AbilityCooldownKeeper cooldownKeeper;
 
     private static final List<String> BANNED_WORLDS = List.of("spawn", "dungeonhub", "honeyclicker");
     private static final String BUNKER_PREFIX = "bunker";
@@ -27,11 +29,13 @@ public class ArmorManager {
     public ArmorManager(TaskService taskService,
                         ArmorRegistry registry,
                         ArmorStateService stateService,
-                        CosmeticService cosmeticService) {
+                        CosmeticService cosmeticService,
+                        AbilityCooldownKeeper cooldownKeeper) {
         this.taskService = taskService;
         this.registry = registry;
         this.stateService = stateService;
         this.cosmeticService = cosmeticService;
+        this.cooldownKeeper = cooldownKeeper;
     }
 
     public boolean equipArmor(Player player, ArmorSetType type) {
@@ -55,6 +59,8 @@ public class ArmorManager {
         if (set != null) {
             stateService.setState(player.getUniqueId(), set, type);
             set.applyPassive(player);
+            // applyPassive sets the ability up fresh; put back a cooldown that was running when the set came off
+            cooldownKeeper.restore(player.getUniqueId(), type.getId());
             return true;
         }
         return false;
@@ -100,6 +106,8 @@ public class ArmorManager {
         ArmorSetType type = stateService.getActiveType(player.getUniqueId());
 
         if (set != null) {
+            // removePassive resets the ability in core; remember its cooldown so re-equipping doesn't skip it
+            cooldownKeeper.save(player.getUniqueId(), set.getType().getId(), set.stackRefillTime());
             set.removePassive(player);
         }
 

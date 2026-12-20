@@ -49,7 +49,8 @@ public class ArmorPlugin extends JavaPlugin {
         PlayerSyncManager playerSyncManager = new PlayerSyncManager(attributeService);
         ArmorRegistry armorRegistry = new ArmorRegistry(taskService, eventService, attributeService, abilityService,
                 combatStatsService, playerSyncManager, namespaceService, armorStateService);
-        armorManager = new ArmorManager(taskService, armorRegistry, armorStateService, cosmeticService);
+        armorManager = new ArmorManager(taskService, armorRegistry, armorStateService, cosmeticService,
+                new AbilityCooldownKeeper(abilityService));
 
         // 3. Register command to plugin
         CustomArmorSetCommand armorSetCommand = new CustomArmorSetCommand(repairKitService, namespaceService);
