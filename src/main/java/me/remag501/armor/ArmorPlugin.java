@@ -19,18 +19,9 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.util.UUID;
-
 public class ArmorPlugin extends JavaPlugin {
 
-    private static volatile boolean isServerShuttingDown = false;
-
-    private ArmorStateService armorStateService;
-
-    // Getter for the shutdown status
-    public static boolean isServerShuttingDown() {
-        return isServerShuttingDown;
-    }
+    private ArmorManager armorManager;
 
     @Override
     public void onEnable() {
@@ -52,13 +43,14 @@ public class ArmorPlugin extends JavaPlugin {
         CosmeticService cosmeticService = new CosmeticService();
         ArmorService armorService = new ArmorService(namespaceService);
         RepairKitService repairKitService = new RepairKitService(namespaceService, armorService);
-        armorStateService = new ArmorStateService();
+        ArmorStateService armorStateService = new ArmorStateService();
 
         // Setup managers
         PlayerSyncManager playerSyncManager = new PlayerSyncManager(attributeService);
         ArmorRegistry armorRegistry = new ArmorRegistry(taskService, eventService, attributeService, abilityService,
                 combatStatsService, playerSyncManager, namespaceService, armorStateService);
-        ArmorManager armorManager = new ArmorManager(taskService, armorRegistry, armorStateService, cosmeticService);
+        armorManager = new ArmorManager(taskService, armorRegistry, armorStateService, cosmeticService,
+                new AbilityCooldownKeeper(abilityService));
 
         // 3. Register command to plugin
         CustomArmorSetCommand armorSetCommand = new CustomArmorSetCommand(repairKitService, namespaceService);
@@ -92,13 +84,14 @@ public class ArmorPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        // Plugin shutdown logic
-        isServerShuttingDown = true;
-        // Disable any kits that a player has equipped
-        for (UUID uuid: armorStateService.getEquippedArmorMap().keySet()) {
-            Player player = Bukkit.getPlayer(uuid);
-            if (player != null)
-                armorStateService.getActiveSet(player.getUniqueId()).removePassive(player); // Won't work since events can't get registered
+        // Remove passives and restore leather helmets (and Necromancer inventories) before player data
+        // is saved: quit events aren't delivered to this plugin once it is disabled.
+        if (armorManager != null) {
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                if (armorManager.isTracked(player)) {
+                    armorManager.unequipArmor(player);
+                }
+            }
         }
         getLogger().info("Custom Armor Sets have shut down!");
     }

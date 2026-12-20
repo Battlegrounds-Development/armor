@@ -62,6 +62,11 @@ public class ArmorRegistry {
         register(ArmorSetType.BANDIT, new BanditArmorSet(eventService, taskService, stateService, abilityService, attributeService));
     }
 
+    /** For tests: a registry holding exactly the given sets (the real sets need Citizens and MythicMobs). */
+    public ArmorRegistry(Map<ArmorSetType, ArmorSet> sets) {
+        setRegistry.putAll(sets);
+    }
+
     private void register(ArmorSetType type, ArmorSet instance) {
         setRegistry.put(type, instance);
     }

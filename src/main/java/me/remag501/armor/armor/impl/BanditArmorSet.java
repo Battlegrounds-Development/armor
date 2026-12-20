@@ -154,4 +154,9 @@ public class BanditArmorSet extends ArmorSet {
             player.sendMessage(BGSColor.NEGATIVE + "You have no dodges left!");
         }
     }
+
+    @Override
+    public Duration stackRefillTime() {
+        return Duration.ofSeconds(DODGE_COOLDOWN);
+    }
 }
