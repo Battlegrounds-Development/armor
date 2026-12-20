@@ -32,6 +32,8 @@ repositories {
 dependencies {
     // Provided at runtime by the BGSCore plugin (plugin.yml depend: BGSCore).
     compileOnly "me.remag501:core-api:1.0.0"
+    // Tests run armor code against fake core services (AbilityService, TaskService), so they need the interfaces.
+    testImplementation "me.remag501:core-api:1.0.0"
 
     // Server plugins (plugin.yml depend), provided at runtime.
     compileOnly "io.lumine:Mythic-Dist:5.11.2"
