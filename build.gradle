@@ -36,7 +36,7 @@ dependencies {
     // Server plugins (plugin.yml depend), provided at runtime.
     compileOnly "io.lumine:Mythic-Dist:5.11.2"
     compileOnly "me.libraryaddict.disguises:libsdisguises:11.0.14"
-    compileOnly "net.citizensnpcs:citizensapi:2.0.39-SNAPSHOT"
+    compileOnly "net.citizensnpcs:citizensapi:2.0.44-SNAPSHOT"
     compileOnly "com.github.retrooper:packetevents-api:2.11.2-SNAPSHOT"
 
     // Paper 1.21.8 bundles SnakeYAML 2.x at runtime, so it isn't shaded.
